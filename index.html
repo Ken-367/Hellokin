@@ -366,6 +366,7 @@ nav button {
       <small>Trending</small>
     </button>
   </div>
+  <div id="storyContent" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:12px"></div>
   <input id="storyFile" type="file" accept="image/*,video/*" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none" tabindex="-1" aria-label="Choose a photo or video for your Story">
   <p id="storyStatus" class="muted" aria-live="polite"></p>
 </section>
@@ -973,9 +974,10 @@ if ("serviceWorker" in navigator) {
   const discover = document.getElementById("discoverStories");
   const moments = document.getElementById("momentsStories");
   const trending = document.getElementById("trendingStories");
+  const content = document.getElementById("storyContent");
 
   if (!addButton || !storyFile || !rail || !status ||
-      !discover || !moments || !trending) return;
+      !discover || !moments || !trending || !content) return;
 
   let allStories = [];
   let activeMode = "discover";
@@ -1024,6 +1026,7 @@ if ("serviceWorker" in navigator) {
 
   function renderStories() {
     rail.replaceChildren(addButton, discover, moments, trending);
+    content.replaceChildren();
 
     [
       [discover, "discover"],
@@ -1052,16 +1055,23 @@ if ("serviceWorker" in navigator) {
     }
 
     if (!selected.length) {
-      status.textContent = "No Stories available in this section yet.";
-    } else {
-      status.textContent = "";
+      const empty = document.createElement("p");
+      empty.textContent = activeMode === "moments"
+        ? "No recent Moments yet. Stories shared in the last 12 hours will appear here."
+        : activeMode === "trending"
+          ? "No Trending Stories yet. New active stories will appear here."
+          : "No Stories to discover yet. Be the first to share a Story!";
+      empty.style.cssText =
+        "grid-column:1/-1;text-align:center;padding:24px 12px;color:var(--muted,#68758a)";
+      content.appendChild(empty);
+      return;
     }
 
     selected.forEach(story => {
       const card = document.createElement("button");
       card.type = "button";
       card.style.cssText =
-        "min-width:82px;min-height:112px;width:82px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--soft);padding:4px;display:flex;flex-direction:column;align-items:center;gap:5px";
+        "width:100%;min-width:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--soft);padding:6px;display:flex;flex-direction:column;align-items:stretch;gap:7px;text-align:left";
 
       const media = story.mediaType === "video"
         ? document.createElement("video")
@@ -1070,20 +1080,24 @@ if ("serviceWorker" in navigator) {
       media.src = story.mediaURL;
       media.alt = "Story by " + (story.username || "Hellokin member");
       media.style.cssText =
-        "width:100%;height:78px;object-fit:cover;border-radius:12px";
+        "display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:11px";
 
       if (story.mediaType === "video") {
         media.muted = true;
         media.playsInline = true;
         media.preload = "metadata";
+      } else {
+        media.loading = "lazy";
       }
 
       const name = document.createElement("small");
       name.textContent = story.username || "Hellokin member";
+      name.style.cssText =
+        "padding:3px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600";
 
       card.append(media, name);
       card.addEventListener("click", () => openStory(story));
-      rail.appendChild(card);
+      content.appendChild(card);
     });
   }
 
