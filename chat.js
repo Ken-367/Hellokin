@@ -20,7 +20,7 @@ document.head.append(st);
 
 const stop = () => { if (unsub) { unsub(); unsub = null; } };
 const view = h => { body.innerHTML = h; };
-const top = (t, back, action = 'back') => '<div class="dlgacts" style="margin:0 0 10px"><h2 style="margin:0">' + t + '</h2><span style="flex:1"></span>' + (back ? '<button type="button" data-a="' + action + '" aria-label="Back" title="Back">&#8592;</button>' : '') + '</div>';
+const top = (t, back, action = 'back') => '<div class="dlgacts hellokin-chat-top" style="margin:0 0 10px">' + (back ? '<button type="button" data-a="' + action + '" aria-label="' + (action === 'close' ? 'Close Chat' : 'Back') + '" title="' + (action === 'close' ? 'Close Chat' : 'Back') + '">' + (action === 'close' ? '&#215;' : '&#8592;') + '</button>' : '') + '<h2 style="margin:0">' + esc(t) + '</h2></div>';
 
 function show() {
   stop();
