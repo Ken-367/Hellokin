@@ -232,9 +232,31 @@ nav button {
   stroke-width: 1.9;
 }
 
+.hk-bottom-nav button {
+  position: relative;
+  padding-bottom: 7px;
+}
+
 .hk-bottom-nav button.active-tab {
-  color: #2563eb;
-  font-weight: 700;
+  color: #14213d;
+  font-weight: 600;
+}
+
+.hk-bottom-nav button::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0;
+}
+
+.hk-bottom-nav button.active-tab::after {
+  opacity: 1;
 }
 
 </style>
@@ -1012,28 +1034,11 @@ if ("serviceWorker" in navigator) {
     try {
       stopStories = window.hkChat.watchStories((stories, error) => {
         if (error) {
-          status.textContent = "Could not load Stories: " + error.message;
-          return;
-        }
-
-        allStories = stories || [];
-        renderStories();
-      });
-    } catch (error) {
-      status.textContent = error.message || "Stories are not available yet.";
-    }
-  }
-
-  window.addEventListener("hellokin-profile", startStories);
-  startStories();
-
-})();
-</script>
-
-<script id="hellokin-swipe-navigation">
+          status.textContent =<script id="hellokin-swipe-navigation">
 (() => {
-  const screens = ['home', 'reels', 'people', 'settings'];
-  let startX = 0, startY = 0;
+  const screens = ['home', 'reels', 'people', 'chat', 'settings'];
+  let startX = null;
+  let startY = 0;
 
   document.addEventListener('touchstart', e => {
     if (e.touches.length !== 1) return;
@@ -1042,14 +1047,43 @@ if ("serviceWorker" in navigator) {
   }, {passive:true});
 
   document.addEventListener('touchend', e => {
-    if (!startX) return;
+    if (startX === null) return;
+
     const dx = e.changedTouches[0].clientX - startX;
     const dy = e.changedTouches[0].clientY - startY;
-    startX = 0;
+    startX = null;
 
     if (Math.abs(dx) < 90 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
-    if (document.getElementById('chatDlg')?.hidden === false) return;
-    if (e.target.closest('input,textarea,button,a,#storyRail')) return;
+    if (e.target.closest?.('input,textarea,button,a,#storyRail')) return;
+
+    const dlg = document.getElementById('chatDlg');
+
+    if (dlg && !dlg.hidden) {
+      dlg.hidden = true;
+      window.showScreen(dx < 0 ? 'settings' : 'people');
+      return;
+    }
+
+    const active = document.querySelector('.hk-bottom-nav button.active-tab');
+    const current = active?.dataset.screen || 'home';
+    const index = screens.indexOf(current);
+    if (index < 0) return;
+
+    const next = index + (dx < 0 ? 1 : -1);
+    if (!screens[next]) return;
+
+    if (screens[next] === 'chat') {
+      if (window.hkChat) window.hkChat.open();
+      else if (dlg) dlg.hidden = false;
+
+      document.querySelector('.hk-bottom-nav button[data-screen="chat"]')
+        ?.classList.add('active-tab');
+    } else {
+      window.showScreen(screens[next]);
+    }
+  }, {passive:true});
+})();
+</script> return;
 
     const active = document.querySelector('.hk-bottom-nav button.active-tab');
     const current = active?.dataset.screen || 'home';
