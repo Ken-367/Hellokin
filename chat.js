@@ -165,7 +165,7 @@ body.addEventListener('click', async e => {
       const n = $('cU').value.trim().toLowerCase();
       if (!/^[a-z0-9_]{3,20}$/.test(n)) return err('Use 3-20 letters, numbers or _.');
       try { await setDoc(doc(db, 'usernames', n), {uid: me.uid}); } catch (x) { return err('That username is taken.'); }
-      await setDoc(doc(db, 'users', me.uid), {username: n});
+      await setDoc(doc(db, 'users', me.uid), {username: n}, {merge: true});
       me.username = n; show();
     }
     else if (a === 'start') {
@@ -297,6 +297,49 @@ window.hkChat = {
     );
   },
 
+  watchStoryViews(onChange) {
+    if (!db || !auth?.currentUser) {
+      throw new Error("Sign in to load Story views.");
+    }
+
+    return onSnapshot(
+      query(
+        collection(db, "storyViews"),
+        where("viewerUid", "==", auth.currentUser.uid)
+      ),
+      snapshot => {
+        const viewedIds = new Set(
+          snapshot.docs.map(d => d.data().storyId)
+        );
+        onChange(viewedIds, null);
+      },
+      error => onChange(new Set(), error)
+    );
+  },
+
+  async markStoryViewed(story) {
+    if (!db || !me || !auth?.currentUser) {
+      throw new Error("Sign in to record Story views.");
+    }
+
+    if (!story?.id || !story?.uid) {
+      throw new Error("Story information is incomplete.");
+    }
+
+    if (story.uid === me.uid) return false;
+
+    const viewRef = doc(db, "storyViews", me.uid + "_" + story.id);
+
+    await setDoc(viewRef, {
+      viewerUid: me.uid,
+      storyId: story.id,
+      creatorUid: story.uid,
+      viewedAt: Date.now()
+    });
+
+    return true;
+  },
+
   async uploadStory(file) {
     if (!me || !auth?.currentUser) {
       throw new Error("Sign in before sharing a Story.");
@@ -341,6 +384,7 @@ window.hkChat = {
     const story = {
       uid: me.uid,
       username: me.username || "Hellokin member",
+      photoURL: me.photoURL || "",
       mediaURL: result.secure_url,
       mediaType: isVideo ? "video" : "image",
       createdAt,
@@ -436,6 +480,7 @@ window.hkChat = {
         await addDoc(collection(db, "stories"), {
           uid: me.uid,
           username: me.username || "Hellokin member",
+          photoURL: me.photoURL || "",
           mediaURL,
           mediaType,
           createdAt,

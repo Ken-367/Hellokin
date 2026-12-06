@@ -311,6 +311,73 @@ nav button {
   outline-offset: 2px;
   font-weight: 700;
 }
+
+/* HELL0KIN STORY PROFILE RAIL */
+#storyRail .story-person {
+  flex: 0 0 76px;
+  width: 76px;
+  min-width: 76px;
+  min-height: 0;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink, #14213d);
+}
+#storyRail .story-avatar-ring {
+  width: 64px;
+  height: 64px;
+  padding: 3px;
+  border-radius: 50%;
+  border: 3px solid #2374ee;
+  display: grid;
+  place-items: center;
+  background: var(--card, #fff);
+}
+#storyRail .story-avatar-ring.viewed {
+  border-color: #aab3c2;
+}
+#storyRail .story-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--soft, #edf2fa);
+}
+#storyRail .story-person-name {
+  display: block;
+  width: 76px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 12px;
+}
+#storyRail #discoverStories,
+#storyRail #momentsStories,
+#storyRail #trendingStories {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 34px;
+  padding: 7px 11px;
+  border-radius: 18px;
+  background: var(--soft);
+  color: var(--ink, #14213d);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+}
+#storyRail #discoverStories span,
+#storyRail #momentsStories span,
+#storyRail #trendingStories span {
+  font-size: 14px !important;
+}
+
 </style>
 
 </head>
@@ -950,8 +1017,7 @@ nav button {
     setTimeout(() => splash.remove(), 350);
   }
 
-  window.addEventListener('load', hideSplash, { once: true });
-  setTimeout(hideSplash, 5000);
+  window.addEventListener('hellokin-auth-ready', hideSplash, { once: true });
 })();
 </script>
 
@@ -982,8 +1048,34 @@ if ("serviceWorker" in navigator) {
   let allStories = [];
   let activeMode = "discover";
   let stopStories = null;
+  let stopStoryViews = null;
+  let viewedStoryIds = new Set();
+  const pendingStoryViews = new Set();
+
+  function recordStoryView(story) {
+    if (!story?.id || viewedStoryIds.has(story.id) ||
+        pendingStoryViews.has(story.id)) return;
+
+    if (!window.hkChat?.markStoryViewed) return;
+
+    pendingStoryViews.add(story.id);
+
+    window.hkChat.markStoryViewed(story)
+      .then(marked => {
+        if (marked) viewedStoryIds.add(story.id);
+      })
+      .catch(error => {
+        status.textContent =
+          "Could not record Story view: " + error.message;
+      })
+      .finally(() => {
+        pendingStoryViews.delete(story.id);
+        renderStories();
+      });
+  }
 
   function openStory(story) {
+    recordStoryView(story);
     const viewer = document.createElement("div");
     viewer.style.cssText =
       "position:fixed;inset:0;z-index:100001;background:#080b14;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px";
@@ -1026,6 +1118,53 @@ if ("serviceWorker" in navigator) {
 
   function renderStories() {
     rail.replaceChildren(addButton, discover, moments, trending);
+
+    const people = new Map();
+    [...allStories]
+      .sort((a, b) => Number(a.createdAt) - Number(b.createdAt))
+      .forEach(story => {
+        if (!story.uid) return;
+        if (!people.has(story.uid)) people.set(story.uid, []);
+        people.get(story.uid).push(story);
+      });
+
+    people.forEach((stories, uid) => {
+      const latest = stories[stories.length - 1];
+      const person = document.createElement("button");
+      person.type = "button";
+      person.className = "story-person";
+      person.setAttribute("aria-label", "View Story by " + (latest.username || "Hellokin member"));
+
+      const ring = document.createElement("span");
+      ring.className = "story-avatar-ring";
+      ring.classList.toggle(
+        "viewed",
+        stories.every(story => viewedStoryIds.has(story.id))
+      );
+
+      if (latest.photoURL) {
+        const avatar = document.createElement("img");
+        avatar.className = "story-avatar";
+        avatar.src = latest.photoURL;
+        avatar.alt = "";
+        avatar.loading = "lazy";
+        ring.appendChild(avatar);
+      } else {
+        const fallback = document.createElement("span");
+        fallback.className = "story-avatar";
+        fallback.style.cssText = "display:grid;place-items:center;font-size:23px;font-weight:700;color:#2374ee";
+        fallback.textContent = (latest.username || "H").trim().charAt(0).toUpperCase();
+        ring.appendChild(fallback);
+      }
+
+      const label = document.createElement("small");
+      label.className = "story-person-name";
+      label.textContent = latest.username || "Hellokin member";
+
+      person.append(ring, label);
+      person.addEventListener("click", () => openStory(latest));
+      rail.appendChild(person);
+    });
     content.replaceChildren();
 
     [
@@ -1153,6 +1292,19 @@ if ("serviceWorker" in navigator) {
         allStories = stories || [];
         renderStories();
       });
+
+      if (!stopStoryViews && window.hkChat.watchStoryViews) {
+        stopStoryViews = window.hkChat.watchStoryViews((ids, error) => {
+          if (error) {
+            status.textContent =
+              "Could not load viewed Stories: " + error.message;
+            return;
+          }
+
+          viewedStoryIds = ids || new Set();
+          renderStories();
+        });
+      }
     } catch (error) {
       status.textContent = error.message || "Stories are not available yet.";
     }

@@ -61,7 +61,7 @@ document.head.append(passwordStyle);
 
 const auth = getAuth(app);
 const welcome = document.getElementById("hkWelcome");
-const appParts = [...document.querySelectorAll("body > header, body > main, body > nav, body > #settings, body > #chatDlg, body > footer, body > #hkSplash")];
+const appParts = [...document.querySelectorAll("body > header, body > main, body > nav, body > #settings, body > #chatDlg, body > footer")];
 
 window.hkMainAuth = {
   async setPassword(password) {
@@ -97,6 +97,7 @@ if (welcome) {
     document.body.classList.add("hk-auth-screen");
     welcome.hidden = false;
     appParts.forEach(el => el.hidden = true);
+    window.dispatchEvent(new Event("hellokin-auth-ready"));
   };
 
   const showApp = () => {
@@ -104,7 +105,7 @@ if (welcome) {
     welcome.hidden = true;
     appParts.forEach(el => el.hidden = (el.id === "chatDlg"));
     if (typeof window.showScreen === "function") window.showScreen("home");
-
+    window.dispatchEvent(new Event("hellokin-auth-ready"));
   };
 
   function render(message = "") {
@@ -248,7 +249,6 @@ if (welcome) {
   }
 
   render();
-  showWelcome();
 
   getRedirectResult(auth).catch(error => {
     console.error("Hellokin Google redirect:", error.code || error.message);
