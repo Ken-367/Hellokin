@@ -356,27 +356,7 @@ nav button {
   text-align: center;
   font-size: 12px;
 }
-#storyRail #discoverStories,
-#storyRail #momentsStories,
-#storyRail #trendingStories {
-  flex: 0 0 auto;
-  width: auto;
-  min-width: 0;
-  min-height: 34px;
-  padding: 7px 11px;
-  border-radius: 18px;
-  background: var(--soft);
-  color: var(--ink, #14213d);
-  border: 1px solid var(--line);
-  display: flex;
-  flex-direction: row;
-  gap: 5px;
-}
-#storyRail #discoverStories span,
-#storyRail #momentsStories span,
-#storyRail #trendingStories span {
-  font-size: 14px !important;
-}
+
 
 </style>
 
@@ -415,26 +395,13 @@ nav button {
   <main>
 <section class="card" id="stories">
   <h2>Stories</h2>
-  <div id="storyRail" class="stories" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:12px;overflow-x:auto;overflow-y:hidden;padding:8px 2px 14px;align-items:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch">
-    <button id="addStoryButton" type="button" class="story" style="flex:0 0 82px;width:82px;min-width:82px;min-height:112px;border-radius:18px;border:1px solid var(--line);background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
-      <span style="font-size:30px">＋</span>
-      <small>Add Story</small>
-    </button>
-    <button id="discoverStories" type="button" class="story" style="flex:0 0 82px;width:82px;min-width:82px;min-height:112px;border:0;border-radius:18px;background:linear-gradient(160deg,#8bb7ff,#e4ecff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#14213d">
-      <span style="font-size:30px">🌍</span>
-      <small>Discover</small>
-    </button>
-    <button id="momentsStories" type="button" class="story" style="flex:0 0 82px;width:82px;min-width:82px;min-height:112px;border:0;border-radius:18px;background:linear-gradient(160deg,#ffc6d9,#fff0f5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#51233a">
-      <span style="font-size:30px">🎉</span>
-      <small>Moments</small>
-    </button>
-    <button id="trendingStories" type="button" class="story" style="flex:0 0 82px;width:82px;min-width:82px;min-height:112px;border:0;border-radius:18px;background:linear-gradient(160deg,#b9f3d2,#effff5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#17442e">
-      <span style="font-size:30px">🎵</span>
-      <small>Trending</small>
+  <div id="storyRail" class="stories" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:14px;overflow-x:auto;overflow-y:hidden;padding:10px 2px 14px;align-items:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch">
+    <button id="addStoryButton" type="button" aria-label="Add Story" style="flex:0 0 76px;width:76px;min-width:76px;padding:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--ink,#14213d)">
+      <span style="width:64px;height:64px;border-radius:50%;border:2px dashed #2374ee;background:var(--soft,#edf2fa);display:grid;place-items:center;font-size:32px;color:#2374ee">＋</span>
+      <small>Your story</small>
     </button>
   </div>
-  <div id="storyContent" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:12px"></div>
-  <input id="storyFile" type="file" accept="image/*,video/*" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none" tabindex="-1" aria-label="Choose a photo or video for your Story">
+  <input id="storyFile" type="file" accept="image/*,video/*" hidden>
   <p id="storyStatus" class="muted" aria-live="polite"></p>
 </section>
 
@@ -1032,41 +999,63 @@ if ("serviceWorker" in navigator) {
 
 <script>
 (() => {
-
   const addButton = document.getElementById("addStoryButton");
   const storyFile = document.getElementById("storyFile");
   const rail = document.getElementById("storyRail");
   const status = document.getElementById("storyStatus");
-  const discover = document.getElementById("discoverStories");
-  const moments = document.getElementById("momentsStories");
-  const trending = document.getElementById("trendingStories");
-  const content = document.getElementById("storyContent");
 
-  if (!addButton || !storyFile || !rail || !status ||
-      !discover || !moments || !trending || !content) return;
+  if (!addButton || !storyFile || !rail || !status) return;
 
   let allStories = [];
-  let activeMode = "discover";
+  let viewedStoryIds = new Set();
   let stopStories = null;
   let stopStoryViews = null;
-  let viewedStoryIds = new Set();
   const pendingStoryViews = new Set();
 
-  function recordStoryView(story) {
-    if (!story?.id || viewedStoryIds.has(story.id) ||
-        pendingStoryViews.has(story.id)) return;
+  let viewer = null;
+  let viewerTimer = null;
+  let currentStories = [];
+  let currentIndex = 0;
+  let currentMedia = null;
+  let keyHandler = null;
+  let viewerToken = 0;
 
-    if (!window.hkChat?.markStoryViewed) return;
+  const style = document.createElement("style");
+  style.textContent =
+    "#storyRail .story-person{flex:0 0 76px;width:76px;min-width:76px;padding:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--ink,#14213d)}" +
+    "#storyRail .story-avatar-ring{width:64px;height:64px;padding:3px;border-radius:50%;border:3px solid #2374ee;display:grid;place-items:center;background:var(--card,#fff)}" +
+    "#storyRail .story-avatar-ring.viewed{border-color:#aab3c2}" +
+    "#storyRail .story-avatar{width:100%;height:100%;border-radius:50%;object-fit:cover;background:var(--soft,#edf2fa)}" +
+    "#storyRail .story-person-name{display:block;width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:12px}" +
+    ".hk-story-viewer{position:fixed;inset:0;z-index:99999;background:#080a10;color:white;display:flex;align-items:center;justify-content:center;padding:0;}" +
+    ".hk-story-stage{position:relative;width:100%;height:100%;max-width:600px;max-height:100dvh;background:#111;overflow:hidden;display:flex;align-items:center;justify-content:center}" +
+    ".hk-story-media{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#111}" +
+    ".hk-story-top{position:absolute;top:0;left:0;right:0;padding:18px 14px 14px;z-index:4;background:linear-gradient(#0009,transparent);}" +
+    ".hk-story-progress{display:flex;gap:4px;margin-bottom:16px}" +
+    ".hk-story-progress span{height:3px;flex:1;background:#ffffff55;border-radius:5px;overflow:hidden}" +
+    ".hk-story-progress i{display:block;height:100%;width:0;background:white}" +
+    ".hk-story-head{display:flex;align-items:center;gap:10px}" +
+    ".hk-story-head img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#555}" +
+    ".hk-story-head strong{font-size:14px;flex:1}" +
+    ".hk-story-close{border:0;background:#ffffff22;color:white;border-radius:50%;width:38px;height:38px;font-size:25px;line-height:1}" +
+    ".hk-story-nav{position:absolute;top:65px;bottom:0;width:30%;z-index:3;border:0;background:transparent}" +
+    ".hk-story-prev{left:0}.hk-story-next{right:0}" +
+    ".hk-story-caption{position:absolute;bottom:20px;left:16px;right:16px;z-index:4;text-align:center;color:white;text-shadow:0 1px 5px #000;font-size:14px;pointer-events:none}" +
+    "@media(min-width:601px){.hk-story-stage{height: min(92dvh,900px);border-radius:12px}.hk-story-viewer{background:#000e}}";
+  document.head.appendChild(style);
+
+  function recordStoryView(story) {
+    if (!story || !story.id || viewedStoryIds.has(story.id) ||
+        pendingStoryViews.has(story.id) || !window.hkChat ||
+        !window.hkChat.markStoryViewed) return;
 
     pendingStoryViews.add(story.id);
-
     window.hkChat.markStoryViewed(story)
       .then(marked => {
         if (marked) viewedStoryIds.add(story.id);
       })
       .catch(error => {
-        status.textContent =
-          "Could not record Story view: " + error.message;
+        status.textContent = "Could not record Story view: " + error.message;
       })
       .finally(() => {
         pendingStoryViews.delete(story.id);
@@ -1074,56 +1063,201 @@ if ("serviceWorker" in navigator) {
       });
   }
 
-  function openStory(story) {
-    recordStoryView(story);
-    const viewer = document.createElement("div");
-    viewer.style.cssText =
-      "position:fixed;inset:0;z-index:100001;background:#080b14;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px";
+  function closeViewer() {
+    viewerToken++;
+    if (viewerTimer) clearTimeout(viewerTimer);
+    viewerTimer = null;
 
-    const close = document.createElement("button");
-    close.textContent = "✕ Close";
-    close.style.cssText =
-      "position:absolute;top:20px;right:16px;z-index:2;padding:12px;border:0;border-radius:20px;background:#fff;color:#111;font-weight:bold";
-
-    const name = document.createElement("p");
-    name.textContent = story.username || "Hellokin member";
-    name.style.cssText = "color:white;font-size:16px";
-
-    const media = story.mediaType === "video"
-      ? document.createElement("video")
-      : document.createElement("img");
-
-    media.src = story.mediaURL;
-    media.style.cssText =
-      "max-width:100%;max-height:78vh;object-fit:contain;border-radius:12px";
-
-    if (story.mediaType === "video") {
-      media.controls = true;
-      media.autoplay = true;
-      media.playsInline = true;
+    if (currentMedia && currentMedia.tagName === "VIDEO") {
+      currentMedia.pause();
+      currentMedia.removeAttribute("src");
+      currentMedia.load();
     }
 
-    close.addEventListener("click", () => {
-      if (media.tagName === "VIDEO") media.pause();
-      viewer.remove();
+    if (keyHandler) {
+      document.removeEventListener("keydown", keyHandler);
+      keyHandler = null;
+    }
+
+    if (viewer) viewer.remove();
+    viewer = null;
+    currentMedia = null;
+    currentStories = [];
+  }
+
+  function showStory(index) {
+    if (!viewer || !currentStories.length) return;
+
+    if (index < 0) index = 0;
+    if (index >= currentStories.length) {
+      closeViewer();
+      return;
+    }
+
+    if (viewerTimer) clearTimeout(viewerTimer);
+    viewerTimer = null;
+
+    if (currentMedia && currentMedia.tagName === "VIDEO") {
+      currentMedia.pause();
+    }
+
+    currentIndex = index;
+    const token = ++viewerToken;
+    const story = currentStories[index];
+    const stage = viewer.querySelector(".hk-story-stage");
+    const progress = viewer.querySelector(".hk-story-progress");
+    const head = viewer.querySelector(".hk-story-head");
+    const caption = viewer.querySelector(".hk-story-caption");
+
+    progress.replaceChildren();
+    currentStories.forEach((item, i) => {
+      const bar = document.createElement("span");
+      const fill = document.createElement("i");
+      if (i < index) fill.style.width = "100%";
+      bar.appendChild(fill);
+      progress.appendChild(bar);
     });
 
-    viewer.addEventListener("click", event => {
-      if (event.target === viewer) close.click();
-    });
+    head.querySelector("strong").textContent = story.username || "Hellokin member";
+    const avatar = head.querySelector("img");
+    avatar.src = story.photoURL || "";
+    avatar.hidden = !story.photoURL;
+    caption.textContent = story.caption || "";
 
-    viewer.append(close, name, media);
+    if (currentMedia) currentMedia.remove();
+
+    if (story.mediaType === "video" ||
+        /\.(mp4|webm|mov)(\?|$)/i.test(story.mediaURL || "")) {
+      currentMedia = document.createElement("video");
+      currentMedia.controls = true;
+      currentMedia.playsInline = true;
+      currentMedia.autoplay = true;
+      currentMedia.src = story.mediaURL;
+      currentMedia.className = "hk-story-media";
+      currentMedia.addEventListener("ended", () => {
+        if (token === viewerToken) showStory(currentIndex + 1);
+      });
+      currentMedia.addEventListener("error", () => {
+        if (token === viewerToken) {
+          caption.textContent = "This video could not be loaded.";
+        }
+      });
+    } else {
+      currentMedia = document.createElement("img");
+      currentMedia.src = story.mediaURL || "";
+      currentMedia.alt = "Story";
+      currentMedia.className = "hk-story-media";
+      currentMedia.addEventListener("error", () => {
+        if (token === viewerToken) {
+          caption.textContent = "This photo could not be loaded.";
+        }
+      });
+    }
+
+    stage.insertBefore(currentMedia, stage.querySelector(".hk-story-top"));
+    recordStoryView(story);
+
+    const fill = progress.children[index].querySelector("i");
+
+    if (currentMedia.tagName === "VIDEO") {
+      currentMedia.addEventListener("timeupdate", () => {
+        if (token !== viewerToken || !currentMedia.duration) return;
+        const percent = Math.min(100, currentMedia.currentTime / currentMedia.duration * 100);
+        fill.style.width = percent + "%";
+      });
+      currentMedia.play().catch(() => {});
+    } else {
+      requestAnimationFrame(() => {
+        if (token === viewerToken) fill.style.transition = "width 5.5s linear";
+        if (token === viewerToken) fill.style.width = "100%";
+      });
+      viewerTimer = setTimeout(() => {
+        if (token === viewerToken) showStory(currentIndex + 1);
+      }, 5500);
+    }
+  }
+
+  function openStories(stories) {
+    closeViewer();
+    currentStories = stories.slice().sort((a, b) =>
+      Number(a.createdAt || 0) - Number(b.createdAt || 0)
+    );
+
+    if (!currentStories.length) return;
+
+    let firstUnviewed = currentStories.findIndex(story =>
+      !viewedStoryIds.has(story.id)
+    );
+    currentIndex = firstUnviewed < 0 ? 0 : firstUnviewed;
+
+    viewer = document.createElement("div");
+    viewer.className = "hk-story-viewer";
+    viewer.setAttribute("role", "dialog");
+    viewer.setAttribute("aria-label", "Stories");
+
+    const stage = document.createElement("div");
+    stage.className = "hk-story-stage";
+
+    const top = document.createElement("div");
+    top.className = "hk-story-top";
+
+    const progress = document.createElement("div");
+    progress.className = "hk-story-progress";
+
+    const head = document.createElement("div");
+    head.className = "hk-story-head";
+
+    const avatar = document.createElement("img");
+    const name = document.createElement("strong");
+    const close = document.createElement("button");
+    close.className = "hk-story-close";
+    close.type = "button";
+    close.textContent = "×";
+    close.setAttribute("aria-label", "Close Stories");
+    close.addEventListener("click", closeViewer);
+
+    head.append(avatar, name, close);
+    top.append(progress, head);
+
+    const previous = document.createElement("button");
+    previous.className = "hk-story-nav hk-story-prev";
+    previous.type = "button";
+    previous.setAttribute("aria-label", "Previous Story");
+    previous.addEventListener("click", () => showStory(currentIndex - 1));
+
+    const next = document.createElement("button");
+    next.className = "hk-story-nav hk-story-next";
+    next.type = "button";
+    next.setAttribute("aria-label", "Next Story");
+    next.addEventListener("click", () => showStory(currentIndex + 1));
+
+    const caption = document.createElement("div");
+    caption.className = "hk-story-caption";
+
+    stage.append(top, previous, next, caption);
+    viewer.appendChild(stage);
     document.body.appendChild(viewer);
+
+    keyHandler = event => {
+      if (event.key === "Escape") closeViewer();
+      if (event.key === "ArrowRight") showStory(currentIndex + 1);
+      if (event.key === "ArrowLeft") showStory(currentIndex - 1);
+    };
+    document.addEventListener("keydown", keyHandler);
+
+    showStory(currentIndex);
   }
 
   function renderStories() {
-    rail.replaceChildren(addButton, discover, moments, trending);
+    const add = addButton;
+    rail.replaceChildren(add);
 
     const people = new Map();
-    [...allStories]
-      .sort((a, b) => Number(a.createdAt) - Number(b.createdAt))
+    allStories
+      .filter(story => story && story.uid && story.mediaURL &&
+        Number(story.expiresAt) > Date.now())
+      .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0))
       .forEach(story => {
-        if (!story.uid) return;
         if (!people.has(story.uid)) people.set(story.uid, []);
         people.get(story.uid).push(story);
       });
@@ -1133,110 +1267,27 @@ if ("serviceWorker" in navigator) {
       const person = document.createElement("button");
       person.type = "button";
       person.className = "story-person";
-      person.setAttribute("aria-label", "View Story by " + (latest.username || "Hellokin member"));
+      person.setAttribute("aria-label", "View " + (latest.username || "member") + " Stories");
 
       const ring = document.createElement("span");
       ring.className = "story-avatar-ring";
-      ring.classList.toggle(
-        "viewed",
-        stories.every(story => viewedStoryIds.has(story.id))
-      );
-
-      if (latest.photoURL) {
-        const avatar = document.createElement("img");
-        avatar.className = "story-avatar";
-        avatar.src = latest.photoURL;
-        avatar.alt = "";
-        avatar.loading = "lazy";
-        ring.appendChild(avatar);
-      } else {
-        const fallback = document.createElement("span");
-        fallback.className = "story-avatar";
-        fallback.style.cssText = "display:grid;place-items:center;font-size:23px;font-weight:700;color:#2374ee";
-        fallback.textContent = (latest.username || "H").trim().charAt(0).toUpperCase();
-        ring.appendChild(fallback);
+      if (stories.every(story => viewedStoryIds.has(story.id))) {
+        ring.classList.add("viewed");
       }
 
-      const label = document.createElement("small");
-      label.className = "story-person-name";
-      label.textContent = latest.username || "Hellokin member";
-
-      person.append(ring, label);
-      person.addEventListener("click", () => openStory(latest));
-      rail.appendChild(person);
-    });
-    content.replaceChildren();
-
-    [
-      [discover, "discover"],
-      [moments, "moments"],
-      [trending, "trending"]
-    ].forEach(([button, mode]) => {
-      const active = activeMode === mode;
-      button.classList.toggle("story-mode-active", active);
-      button.setAttribute("aria-pressed", String(active));
-    });
-
-    let selected = allStories;
-
-    if (activeMode === "moments") {
-      selected = allStories.filter(story => {
-        const age = Date.now() - Number(story.createdAt);
-        return Number.isFinite(age) && age >= 0 &&
-          age <= 12 * 60 * 60 * 1000;
-      });
-    }
-
-    if (activeMode === "trending") {
-      selected = [...allStories]
-        .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
-        .slice(0, 10);
-    }
-
-    if (!selected.length) {
-      const empty = document.createElement("p");
-      empty.textContent = activeMode === "moments"
-        ? "No recent Moments yet. Stories shared in the last 12 hours will appear here."
-        : activeMode === "trending"
-          ? "No Trending Stories yet. New active stories will appear here."
-          : "No Stories to discover yet. Be the first to share a Story!";
-      empty.style.cssText =
-        "grid-column:1/-1;text-align:center;padding:24px 12px;color:var(--muted,#68758a)";
-      content.appendChild(empty);
-      return;
-    }
-
-    selected.forEach(story => {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.style.cssText =
-        "width:100%;min-width:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--soft);padding:6px;display:flex;flex-direction:column;align-items:stretch;gap:7px;text-align:left";
-
-      const media = story.mediaType === "video"
-        ? document.createElement("video")
-        : document.createElement("img");
-
-      media.src = story.mediaURL;
-      media.alt = "Story by " + (story.username || "Hellokin member");
-      media.style.cssText =
-        "display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:11px";
-
-      if (story.mediaType === "video") {
-        media.muted = true;
-        media.playsInline = true;
-        media.preload = "metadata";
-      } else {
-        media.loading = "lazy";
-      }
+      const avatar = document.createElement("img");
+      avatar.className = "story-avatar";
+      avatar.alt = "";
+      avatar.src = latest.photoURL || "";
+      ring.appendChild(avatar);
 
       const name = document.createElement("small");
-      name.textContent = story.username || "Hellokin member";
-      name.style.cssText =
-        "padding:3px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600";
+      name.className = "story-person-name";
+      name.textContent = latest.username || "Hellokin member";
 
-      card.append(media, name);
-      card.addEventListener("click", () => openStory(story));
-      content.appendChild(card);
+      person.append(ring, name);
+      person.addEventListener("click", () => openStories(stories));
+      rail.appendChild(person);
     });
   }
 
@@ -1250,37 +1301,18 @@ if ("serviceWorker" in navigator) {
     status.textContent = "Uploading your Story...";
 
     try {
-      if (!window.hkChat?.uploadStory) {
-        throw new Error("Hellokin is still getting ready. Please reload.");
-      }
-
       await window.hkChat.uploadStory(file);
-      status.textContent = "Your Story was shared successfully!";
+      status.textContent = "Your Story has been shared.";
+      storyFile.value = "";
     } catch (error) {
-      status.textContent = error.message || "Story upload failed.";
+      status.textContent = "Story upload failed: " + error.message;
     } finally {
       addButton.disabled = false;
-      storyFile.value = "";
     }
   });
 
-  discover.addEventListener("click", () => {
-    activeMode = "discover";
-    renderStories();
-  });
-
-  moments.addEventListener("click", () => {
-    activeMode = "moments";
-    renderStories();
-  });
-
-  trending.addEventListener("click", () => {
-    activeMode = "trending";
-    renderStories();
-  });
-
   function startStories() {
-    if (stopStories || !window.hkChat?.watchStories) return;
+    if (stopStories || !window.hkChat || !window.hkChat.watchStories) return;
 
     try {
       stopStories = window.hkChat.watchStories((stories, error) => {
@@ -1288,7 +1320,6 @@ if ("serviceWorker" in navigator) {
           status.textContent = "Could not load Stories: " + error.message;
           return;
         }
-
         allStories = stories || [];
         renderStories();
       });
@@ -1296,23 +1327,20 @@ if ("serviceWorker" in navigator) {
       if (!stopStoryViews && window.hkChat.watchStoryViews) {
         stopStoryViews = window.hkChat.watchStoryViews((ids, error) => {
           if (error) {
-            status.textContent =
-              "Could not load viewed Stories: " + error.message;
+            status.textContent = "Could not load Story views: " + error.message;
             return;
           }
-
           viewedStoryIds = ids || new Set();
           renderStories();
         });
       }
     } catch (error) {
-      status.textContent = error.message || "Stories are not available yet.";
+      status.textContent = "Could not start Stories: " + error.message;
     }
   }
 
   window.addEventListener("hellokin-profile", startStories);
   startStories();
-
 })();
 </script>
 
