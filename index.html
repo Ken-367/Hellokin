@@ -412,14 +412,6 @@ nav button {
         <textarea id="postText" rows="2" placeholder="What's on your mind?"
           style="flex:1;min-width:0;box-sizing:border-box;border-radius:20px;padding:12px;resize:vertical"></textarea>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-        <button type="button" id="choosePostMedia">📷 Photo / Video</button>
-        <button type="button" id="choosePostMusic">🎵 Add music</button>
-      </div>
-      <input id="postMediaFile" type="file" accept="image/*,video/*" hidden>
-      <input id="postMusicFile" type="file" accept="audio/*" hidden>
-      <p id="postMediaName" class="muted"></p>
-      <p id="postMusicName" class="muted"></p>
       <button id="postButton" style="width:100%;margin-top:12px">Share post</button>
       <p class="muted" id="message" aria-live="polite"></p>
       <section class="card" id="feed">
@@ -583,11 +575,12 @@ nav button {
   const profilePreview = document.getElementById('profilePicturePreview');
   const homeAvatar = document.getElementById('homeProfilePicture');
 
-  function syncHomeAvatar() {
-    if (homeAvatar && profilePreview && profilePreview.src &&
-        profilePreview.getAttribute('src') &&
-        profilePreview.getAttribute('src').trim()) {
-      homeAvatar.src = profilePreview.src;
+  function syncHomeAvatar(photoURL = '') {
+    const picture = photoURL ||
+      (profilePreview?.getAttribute('src') || '');
+
+    if (homeAvatar && picture.trim()) {
+      homeAvatar.src = picture;
     }
   }
 
@@ -596,7 +589,10 @@ nav button {
   const profileMessage = document.getElementById('profilePictureMessage');
 
   window.addEventListener('hellokin-profile', event => {
-    if (event.detail?.photoURL) { profilePreview.src = event.detail.photoURL; syncHomeAvatar(); }
+    if (event.detail?.photoURL) {
+      profilePreview.src = event.detail.photoURL;
+      syncHomeAvatar(event.detail.photoURL);
+    }
   });
 
   profileFile.addEventListener('change', () => {
@@ -754,38 +750,34 @@ nav button {
     const postsBox = document.getElementById("posts");
     const reelsBox = document.getElementById("reelsPosts");
     const message = document.getElementById("message");
-    const mediaInput = document.getElementById("postMediaFile");
-    const musicInput = document.getElementById("postMusicFile");
-    let selectedMedia = null;
-    let selectedMusic = null;
     let stopPosts = null;
-
-    document.getElementById("choosePostMedia").addEventListener("click", () => mediaInput.click());
-    document.getElementById("choosePostMusic").addEventListener("click", () => musicInput.click());
-
-    mediaInput.addEventListener("change", () => {
-      selectedMedia = mediaInput.files[0] || null;
-      document.getElementById("postMediaName").textContent =
-        selectedMedia ? "Selected: " + selectedMedia.name : "";
-    });
-
-    musicInput.addEventListener("change", () => {
-      selectedMusic = musicInput.files[0] || null;
-      document.getElementById("postMusicName").textContent =
-        selectedMusic ? "Music: " + selectedMusic.name : "";
-    });
 
     function makePostCard(post) {
       const article = document.createElement("article");
       article.className = "post";
 
+      const authorRow = document.createElement("div");
+      authorRow.style.cssText = "display:flex;align-items:center;gap:10px;margin-bottom:12px";
+
+      const avatar = document.createElement("img");
+      avatar.alt = "Profile picture";
+      avatar.style.cssText = "width:42px;height:42px;min-width:42px;border-radius:50%;object-fit:cover;background:#dce8ff";
+
+      if (post.photoURL) {
+        avatar.src = post.photoURL;
+      } else {
+        avatar.style.display = "none";
+      }
+
       const author = document.createElement("strong");
-      author.textContent = "👤 " + (post.username || "Hellokin member");
+      author.textContent = post.username || "Hellokin member";
+
+      authorRow.append(avatar, author);
 
       const content = document.createElement("p");
       content.textContent = post.text || "";
 
-      article.append(author);
+      article.append(authorRow);
 
       if (post.text) article.append(content);
 
@@ -850,8 +842,8 @@ nav button {
       const button = document.getElementById("postButton");
       const text = textBox.value.trim();
 
-      if (!text && !selectedMedia && !selectedMusic) {
-        message.textContent = "Write something or choose media first.";
+      if (!text) {
+        message.textContent = "Write something before sharing.";
         return;
       }
 
@@ -864,19 +856,9 @@ nav button {
       message.textContent = "Publishing your post...";
 
       try {
-        const result = await window.hkChat.publishPost({
-          text,
-          mediaFile: selectedMedia,
-          musicFile: selectedMusic
-        });
+        const result = await window.hkChat.publishPost({text});
 
         textBox.value = "";
-        selectedMedia = null;
-        selectedMusic = null;
-        mediaInput.value = "";
-        musicInput.value = "";
-        document.getElementById("postMediaName").textContent = "";
-        document.getElementById("postMusicName").textContent = "";
 
         message.textContent = result.storyError
           ? "Post shared, but Story creation failed: " + result.storyError

@@ -9,6 +9,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const dlg = $('chatDlg'), body = $('chatBody');
 const ok = cfg.apiKey && !cfg.apiKey.startsWith('PASTE');
 let auth, db, me = null, unsub = null;
+const profileCache = new Map();
 
 const st = document.createElement('style');
 st.textContent = '#chatDlg .msgs{height:46vh;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px 0}#chatDlg .m{max-width:80%;padding:8px 12px;border-radius:14px;background:var(--soft);overflow-wrap:anywhere;font-size:15px}#chatDlg .m.me{align-self:flex-end;background:var(--btn);color:var(--btnink)}#chatDlg .crow{display:flex;gap:8px;margin-top:10px}#chatDlg .crow input{flex:1}#chatDlg .li{width:100%;justify-content:flex-start;margin-top:8px;border-radius:14px}';
@@ -464,6 +465,7 @@ window.hkChat = {
     const post = {
       uid: me.uid,
       username: me.username || "Hellokin member",
+      photoURL: me.photoURL || "",
       text,
       mediaType,
       mediaURL,
@@ -501,10 +503,34 @@ window.hkChat = {
 
     return onSnapshot(
       query(collection(db, "posts"), orderBy("createdAt", "desc")),
-      snapshot => onChange(
-        snapshot.docs.map(d => ({id: d.id, ...d.data()})),
-        null
-      ),
+      async snapshot => {
+        const posts = snapshot.docs.map(d => ({id: d.id, ...d.data()}));
+
+        const missingUids = [...new Set(
+          posts
+            .filter(post => !post.photoURL && post.uid)
+            .map(post => post.uid)
+        )].filter(uid => !profileCache.has(uid));
+
+        await Promise.all(missingUids.map(async uid => {
+          try {
+            const userSnap = await getDoc(doc(db, "users", uid));
+            profileCache.set(
+              uid,
+              userSnap.exists() ? userSnap.data().photoURL || "" : ""
+            );
+          } catch (error) {
+            profileCache.set(uid, "");
+          }
+        }));
+
+        const enrichedPosts = posts.map(post => ({
+          ...post,
+          photoURL: post.photoURL || profileCache.get(post.uid) || ""
+        }));
+
+        onChange(enrichedPosts, null);
+      },
       error => onChange([], error)
     );
   },
@@ -535,6 +561,7 @@ window.hkChat = {
     }, {merge: true});
 
     me.photoURL = result.secure_url;
+    profileCache.set(me.uid, result.secure_url);
     window.dispatchEvent(new CustomEvent('hellokin-profile', {
       detail: {username: me.username, photoURL: me.photoURL}
     }));
