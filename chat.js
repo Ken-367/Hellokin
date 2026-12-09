@@ -1,6 +1,6 @@
 import {initializeApp,getApps,getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,setDoc,getDoc,query,where,collection,addDoc,onSnapshot,orderBy,serverTimestamp,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,setDoc,getDoc,getDocs,query,where,collection,addDoc,onSnapshot,orderBy,serverTimestamp,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig as cfg} from "./firebase-config.js";
 import {cloudinary} from "./cloudinary-config.js";
 
@@ -279,6 +279,9 @@ if (ok) {
 }
 window.hkChat = {
   open() { dlg.hidden = false; show(); },
+  getCurrentUser() {
+    return auth?.currentUser ? {uid: auth.currentUser.uid} : null;
+  },
   watchStories(onChange) {
     if (!db || !auth?.currentUser) {
       throw new Error("Sign in to view Stories.");
@@ -567,6 +570,167 @@ window.hkChat = {
     }));
     return result.secure_url;
   },
+
+  async togglePostLike(postId) {
+    if (!db || !me || !auth?.currentUser) {
+      throw new Error("Sign in to like posts.");
+    }
+
+    const likeRef = doc(db, "posts", postId, "likes", me.uid);
+    const existing = await getDoc(likeRef);
+
+    if (existing.exists()) {
+      await deleteDoc(likeRef);
+      return false;
+    }
+
+    await setDoc(likeRef, {
+      uid: me.uid,
+      createdAt: Date.now()
+    });
+
+    return true;
+  },
+
+  watchPostLikes(postId, onChange) {
+    if (!db || !auth?.currentUser) {
+      throw new Error("Sign in to view likes.");
+    }
+
+    return onSnapshot(
+      collection(db, "posts", postId, "likes"),
+      snapshot => {
+        const uid = auth.currentUser?.uid;
+        onChange({
+          count: snapshot.size,
+          liked: !!uid && snapshot.docs.some(d => d.id === uid)
+        }, null);
+      },
+      error => onChange({count: 0, liked: false}, error)
+    );
+  },
+
+  async addPostComment(postId, text) {
+    if (!db || !me || !auth?.currentUser) {
+      throw new Error("Sign in to comment.");
+    }
+
+    text = String(text).trim();
+
+    if (!text) throw new Error("Write a comment first.");
+    if (text.length > 1000) {
+      throw new Error("Comments must be 1000 characters or fewer.");
+    }
+
+    const saved = await addDoc(
+      collection(db, "posts", postId, "comments"),
+      {
+        uid: me.uid,
+        username: me.username || "Hellokin member",
+        photoURL: me.photoURL || "",
+        text,
+        createdAt: Date.now()
+      }
+    );
+
+    return saved.id;
+  },
+
+  watchPostComments(postId, onChange) {
+    if (!db || !auth?.currentUser) {
+      throw new Error("Sign in to view comments.");
+    }
+
+    return onSnapshot(
+      query(
+        collection(db, "posts", postId, "comments"),
+        orderBy("createdAt", "asc")
+      ),
+      snapshot => {
+        onChange(
+          snapshot.docs.map(d => ({id: d.id, ...d.data()})),
+          null
+        );
+      },
+      error => onChange([], error)
+    );
+  },
+
+  async deletePostComment(postId, commentId) {
+    if (!db || !me || !auth?.currentUser) {
+      throw new Error("Sign in to manage comments.");
+    }
+
+    const replies = await getDocs(
+      collection(db, "posts", postId, "comments", commentId, "replies")
+    );
+
+    if (!replies.empty) {
+      throw new Error("Delete the replies first before deleting this comment.");
+    }
+
+    await deleteDoc(
+      doc(db, "posts", postId, "comments", commentId)
+    );
+  },
+
+
+  async addPostReply(postId, commentId, text) {
+    if (!db || !me || !auth?.currentUser) {
+      throw new Error("Sign in to reply.");
+    }
+
+    text = String(text).trim();
+
+    if (!text) throw new Error("Write a reply first.");
+    if (text.length > 1000) {
+      throw new Error("Replies must be 1000 characters or fewer.");
+    }
+
+    const saved = await addDoc(
+      collection(db, "posts", postId, "comments", commentId, "replies"),
+      {
+        uid: me.uid,
+        username: me.username || "Hellokin member",
+        photoURL: me.photoURL || "",
+        text,
+        createdAt: Date.now()
+      }
+    );
+
+    return saved.id;
+  },
+
+  watchPostReplies(postId, commentId, onChange) {
+    if (!db || !auth?.currentUser) {
+      throw new Error("Sign in to view replies.");
+    }
+
+    return onSnapshot(
+      query(
+        collection(db, "posts", postId, "comments", commentId, "replies"),
+        orderBy("createdAt", "asc")
+      ),
+      snapshot => {
+        onChange(
+          snapshot.docs.map(d => ({id: d.id, ...d.data()})),
+          null
+        );
+      },
+      error => onChange([], error)
+    );
+  },
+
+  async deletePostReply(postId, commentId, replyId) {
+    if (!db || !me || !auth?.currentUser) {
+      throw new Error("Sign in to manage replies.");
+    }
+
+    await deleteDoc(
+      doc(db, "posts", postId, "comments", commentId, "replies", replyId)
+    );
+  },
+
   changeUsername() {
     if (!me) {
       dlg.hidden = false;

@@ -332,13 +332,13 @@ nav button {
   height: 64px;
   padding: 3px;
   border-radius: 50%;
-  border: 3px solid #2374ee;
+  border: 3px solid var(--story-ring);
   display: grid;
   place-items: center;
   background: var(--card, #fff);
 }
 #storyRail .story-avatar-ring.viewed {
-  border-color: #aab3c2;
+  border-color: var(--story-viewed);
 }
 #storyRail .story-avatar {
   width: 100%;
@@ -358,6 +358,184 @@ nav button {
 }
 
 
+</style>
+
+
+<style id="hellokin-unified-theme">
+:root {
+  color-scheme: light;
+  --navy: #14213d;
+  --blue: #2374ee;
+  --bg: #f3f6fb;
+  --white: #ffffff;
+  --card: #ffffff;
+  --ink: #17243b;
+  --muted: #718096;
+  --soft: #edf3fb;
+  --line: #e1e8f0;
+  --field: #f8faff;
+  --story-ring: #2374ee;
+  --story-viewed: #aab3c2;
+  --story-add-bg: #edf3fb;
+  --shadow: 0 5px 22px rgba(20,33,61,.055);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --navy: #eaf1ff;
+  --blue: #70a7ff;
+  --bg: #0b1220;
+  --white: #111c2e;
+  --card: #111c2e;
+  --ink: #eaf1ff;
+  --muted: #a0aec0;
+  --soft: #1b2a40;
+  --line: #293951;
+  --field: #17263b;
+  --story-ring: #70a7ff;
+  --story-viewed: #64748b;
+  --story-add-bg: #1b2a40;
+  --shadow: 0 5px 22px rgba(0,0,0,.18);
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  transition: background .2s ease, color .2s ease;
+}
+
+header, .hk-main-header {
+  background: var(--card);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+header h1, .hk-main-header h1 {
+  color: var(--blue);
+}
+
+main {
+  width: min(720px, 100%);
+  padding: 0 12px;
+}
+
+.card {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+h1, h2, h3, p, label, small {
+  color: inherit;
+}
+
+.muted, .post small {
+  color: var(--muted);
+}
+
+input, textarea, select {
+  background: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--muted);
+  opacity: .8;
+}
+
+input:focus, textarea:focus, select:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+button {
+  transition: filter .15s ease, transform .15s ease;
+}
+
+button:active {
+  transform: scale(.98);
+}
+
+.hk-header-actions button,
+.hk-search-row button {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.hk-bottom-nav {
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -5px 20px rgba(20,33,61,.06);
+}
+
+.hk-bottom-nav button {
+  color: var(--muted);
+}
+
+.hk-bottom-nav button.active-tab {
+  color: var(--blue);
+}
+
+.hk-bottom-nav button::after {
+  background: var(--blue);
+}
+
+#storyRail .story-person {
+  color: var(--ink);
+}
+
+#storyRail .story-avatar-ring {
+  background: var(--card);
+}
+
+#storyRail .story-avatar-ring.viewed {
+  border-color: var(--muted);
+}
+
+.post {
+  border-color: var(--line);
+}
+
+.post-actions button {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+video {
+  background: #080d16;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 420px) {
+  main {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+
+  .card {
+    border-radius: 15px;
+    padding: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: .01ms !important;
+  }
+}
 </style>
 
 </head>
@@ -397,7 +575,7 @@ nav button {
   <h2>Stories</h2>
   <div id="storyRail" class="stories" style="display:flex;flex-direction:row;flex-wrap:nowrap;gap:14px;overflow-x:auto;overflow-y:hidden;padding:10px 2px 14px;align-items:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch">
     <button id="addStoryButton" type="button" aria-label="Add Story" style="flex:0 0 76px;width:76px;min-width:76px;padding:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--ink,#14213d)">
-      <span style="width:64px;height:64px;border-radius:50%;border:2px dashed #2374ee;background:var(--soft,#edf2fa);display:grid;place-items:center;font-size:32px;color:#2374ee">＋</span>
+      <span style="width:64px;height:64px;border-radius:50%;border:2px dashed var(--story-ring);background:var(--story-add-bg);display:grid;place-items:center;font-size:32px;color:var(--story-ring)">＋</span>
       <small>Your story</small>
     </button>
   </div>
@@ -635,11 +813,14 @@ nav button {
   } catch {}
 
   function applyTheme(theme) {
-    document.body.style.background = theme === 'dark' ? '#111827' : '#eef2f6';
-    document.body.style.color = theme === 'dark' ? '#f9fafb' : '#14213d';
-    document.querySelectorAll('.card').forEach(card => {
-      card.style.background = theme === 'dark' ? '#1f2937' : '#fff';
-    });
+    const selectedTheme = theme === 'dark' ? 'dark' : 'light';
+
+    document.documentElement.dataset.theme = selectedTheme;
+
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) {
+      themeColor.content = selectedTheme === 'dark' ? '#0b1220' : '#14213d';
+    }
   }
 
   applyTheme(themeChoice.value);
@@ -752,7 +933,32 @@ nav button {
     const message = document.getElementById("message");
     let stopPosts = null;
 
+    let postListeners = [];
+
+    function stopPostListeners() {
+      postListeners.forEach(stop => {
+        try { stop(); } catch (error) {}
+      });
+      postListeners = [];
+    }
+
+    function trackPostListener(stop) {
+      if (typeof stop !== "function") return stop;
+
+      let active = true;
+      const trackedStop = () => {
+        if (!active) return;
+        active = false;
+        try { stop(); } catch (error) {}
+        postListeners = postListeners.filter(item => item !== trackedStop);
+      };
+
+      postListeners.push(trackedStop);
+      return trackedStop;
+    }
+
     function makePostCard(post) {
+      const currentUid = window.hkChat?.getCurrentUser?.()?.uid || "";
       const article = document.createElement("article");
       article.className = "post";
 
@@ -763,23 +969,19 @@ nav button {
       avatar.alt = "Profile picture";
       avatar.style.cssText = "width:42px;height:42px;min-width:42px;border-radius:50%;object-fit:cover;background:#dce8ff";
 
-      if (post.photoURL) {
-        avatar.src = post.photoURL;
-      } else {
-        avatar.style.display = "none";
-      }
+      if (post.photoURL) avatar.src = post.photoURL;
+      else avatar.style.display = "none";
 
       const author = document.createElement("strong");
       author.textContent = post.username || "Hellokin member";
-
       authorRow.append(avatar, author);
-
-      const content = document.createElement("p");
-      content.textContent = post.text || "";
-
       article.append(authorRow);
 
-      if (post.text) article.append(content);
+      if (post.text) {
+        const content = document.createElement("p");
+        content.textContent = post.text;
+        article.append(content);
+      }
 
       if (post.mediaURL && post.mediaType === "image") {
         const img = document.createElement("img");
@@ -814,10 +1016,276 @@ nav button {
         : "";
       article.append(date);
 
+      const actions = document.createElement("div");
+      actions.style.cssText = "display:flex;gap:10px;margin-top:12px;flex-wrap:wrap";
+
+      const actionStyle = "border:0;border-radius:20px;padding:9px 14px;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer";
+
+      const likeButton = document.createElement("button");
+      likeButton.type = "button";
+      likeButton.style.cssText = actionStyle;
+      likeButton.textContent = "♡ Like · 0";
+
+      likeButton.addEventListener("click", async () => {
+        likeButton.disabled = true;
+        try {
+          await window.hkChat.togglePostLike(post.id);
+        } catch (error) {
+          message.textContent = error.message || "Could not update like.";
+        } finally {
+          likeButton.disabled = false;
+        }
+      });
+
+      trackPostListener(window.hkChat.watchPostLikes(post.id, (data, error) => {
+        if (error) {
+          likeButton.textContent = "♡ Like";
+          return;
+        }
+        likeButton.textContent = (data.liked ? "♥ Liked · " : "♡ Like · ") + data.count;
+      }));
+
+      const commentButton = document.createElement("button");
+      commentButton.type = "button";
+      commentButton.style.cssText = actionStyle;
+      commentButton.textContent = "Comment";
+
+      actions.append(likeButton, commentButton);
+      article.append(actions);
+
+      const panel = document.createElement("section");
+      panel.hidden = true;
+      panel.style.cssText = "margin-top:12px;padding:12px;border-radius:12px;background:var(--soft)";
+
+      const commentsList = document.createElement("div");
+      const commentInput = document.createElement("textarea");
+      commentInput.maxLength = 1000;
+      commentInput.placeholder = "Write a comment...";
+      commentInput.style.cssText = "width:100%;box-sizing:border-box;min-height:65px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit";
+
+      const commentSubmit = document.createElement("button");
+      commentSubmit.type = "button";
+      commentSubmit.textContent = "Send comment";
+      commentSubmit.style.cssText = actionStyle + ";margin-top:8px";
+
+      const commentStatus = document.createElement("small");
+      commentStatus.style.cssText = "display:block;margin-top:6px";
+
+      let stopComments = null;
+      let replyListeners = [];
+
+      function stopReplyListeners() {
+        replyListeners.forEach(stop => {
+          try { stop(); } catch (error) {}
+        });
+        replyListeners = [];
+      }
+
+      function renderComments(comments) {
+        stopReplyListeners();
+        commentsList.replaceChildren();
+
+        if (!comments.length) {
+          const empty = document.createElement("p");
+          empty.textContent = "No comments yet. Start the conversation.";
+          commentsList.append(empty);
+        }
+
+        comments.forEach(comment => {
+          const item = document.createElement("div");
+          item.style.cssText = "padding:10px 0;border-bottom:1px solid var(--line)";
+
+          const name = document.createElement("strong");
+          name.textContent = comment.username || "Hellokin member";
+
+          const text = document.createElement("p");
+          text.textContent = comment.text || "";
+          text.style.cssText = "margin:5px 0;overflow-wrap:anywhere";
+
+          if (currentUid && comment.uid === currentUid) {
+            const deleteCommentButton = document.createElement("button");
+            deleteCommentButton.type = "button";
+            deleteCommentButton.textContent = "Delete comment";
+            deleteCommentButton.style.cssText = actionStyle + ";padding:6px 12px;font-size:13px;color:#b42318";
+
+            deleteCommentButton.addEventListener("click", async () => {
+              if (!confirm("Delete your comment?")) return;
+              deleteCommentButton.disabled = true;
+              commentStatus.textContent = "Deleting comment...";
+              try {
+                await window.hkChat.deletePostComment(post.id, comment.id);
+                commentStatus.textContent = "Comment deleted.";
+              } catch (error) {
+                commentStatus.textContent = error.message || "Could not delete comment.";
+                deleteCommentButton.disabled = false;
+              }
+            });
+
+            item.append(name, text, deleteCommentButton);
+          } else {
+            item.append(name, text);
+          }
+
+          const replyButton = document.createElement("button");
+          replyButton.type = "button";
+          replyButton.textContent = "Reply";
+          replyButton.style.cssText = actionStyle + ";padding:6px 12px;font-size:13px";
+
+          const replyArea = document.createElement("div");
+          replyArea.hidden = true;
+          replyArea.style.cssText = "margin:10px 0 0 12px;padding-left:10px;border-left:2px solid var(--line)";
+
+          const repliesList = document.createElement("div");
+          const replyInput = document.createElement("textarea");
+          replyInput.maxLength = 1000;
+          replyInput.placeholder = "Write a reply...";
+          replyInput.style.cssText = "width:100%;box-sizing:border-box;min-height:55px;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit";
+
+          const replySubmit = document.createElement("button");
+          replySubmit.type = "button";
+          replySubmit.textContent = "Send reply";
+          replySubmit.style.cssText = actionStyle + ";margin-top:7px;font-size:13px";
+
+          const replyStatus = document.createElement("small");
+          replyStatus.style.cssText = "display:block;margin-top:5px";
+
+          let stopReplies = null;
+
+          replyButton.addEventListener("click", () => {
+            replyArea.hidden = !replyArea.hidden;
+            if (replyArea.hidden) {
+              if (stopReplies) stopReplies();
+              stopReplies = null;
+              return;
+            }
+
+            if (!stopReplies) {
+              try {
+                stopReplies = window.hkChat.watchPostReplies(
+                  post.id,
+                  comment.id,
+                  (replies, error) => {
+                    repliesList.replaceChildren();
+
+                    if (error) {
+                      replyStatus.textContent = "Could not load replies.";
+                      return;
+                    }
+
+                    replyStatus.textContent = "";
+
+                    replies.forEach(reply => {
+                      const row = document.createElement("p");
+                      const replyName = document.createElement("strong");
+                      replyName.textContent = (reply.username || "Member") + ": ";
+                      const replyText = document.createElement("span");
+                      replyText.textContent = reply.text || "";
+                      row.style.cssText = "margin:8px 0;overflow-wrap:anywhere";
+                      row.append(replyName, replyText);
+
+                      if (currentUid && reply.uid === currentUid) {
+                        const deleteReplyButton = document.createElement("button");
+                        deleteReplyButton.type = "button";
+                        deleteReplyButton.textContent = "Delete reply";
+                        deleteReplyButton.style.cssText = actionStyle + ";padding:4px 10px;font-size:12px;margin-left:6px;color:#b42318";
+
+                        deleteReplyButton.addEventListener("click", async () => {
+                          if (!confirm("Delete your reply?")) return;
+                          deleteReplyButton.disabled = true;
+                          replyStatus.textContent = "Deleting reply...";
+                          try {
+                            await window.hkChat.deletePostReply(post.id, comment.id, reply.id);
+                            replyStatus.textContent = "Reply deleted.";
+                          } catch (error) {
+                            replyStatus.textContent = error.message || "Could not delete reply.";
+                            deleteReplyButton.disabled = false;
+                          }
+                        });
+
+                        row.append(deleteReplyButton);
+                      }
+
+                      repliesList.append(row);
+                    });
+                  }
+                );
+                trackPostListener(stopReplies);
+                replyListeners.push(stopReplies);
+              } catch (error) {
+                replyStatus.textContent = error.message || "Could not load replies.";
+              }
+            }
+          });
+
+          replySubmit.addEventListener("click", async () => {
+            replySubmit.disabled = true;
+            replyStatus.textContent = "Sending...";
+
+            try {
+              await window.hkChat.addPostReply(post.id, comment.id, replyInput.value);
+              replyInput.value = "";
+              replyStatus.textContent = "Reply sent.";
+            } catch (error) {
+              replyStatus.textContent = error.message || "Could not send reply.";
+            } finally {
+              replySubmit.disabled = false;
+            }
+          });
+
+          replyArea.append(repliesList, replyInput, replySubmit, replyStatus);
+          item.append(replyButton, replyArea);
+          commentsList.append(item);
+        });
+      }
+
+      commentSubmit.addEventListener("click", async () => {
+        commentSubmit.disabled = true;
+        commentStatus.textContent = "Sending...";
+
+        try {
+          await window.hkChat.addPostComment(post.id, commentInput.value);
+          commentInput.value = "";
+          commentStatus.textContent = "Comment sent.";
+        } catch (error) {
+          commentStatus.textContent = error.message || "Could not send comment.";
+        } finally {
+          commentSubmit.disabled = false;
+        }
+      });
+
+      commentButton.addEventListener("click", () => {
+        panel.hidden = !panel.hidden;
+        commentButton.textContent = panel.hidden ? "Comment" : "Hide comments";
+
+        if (!panel.hidden && !stopComments) {
+          try {
+            stopComments = window.hkChat.watchPostComments(post.id, (comments, error) => {
+              if (error) {
+                commentStatus.textContent = "Could not load comments.";
+                return;
+              }
+              renderComments(comments);
+            });
+            trackPostListener(stopComments);
+          } catch (error) {
+            commentStatus.textContent = error.message || "Could not load comments.";
+          }
+        }
+
+        if (panel.hidden && stopComments) {
+          stopComments();
+          stopComments = null;
+        }
+      });
+
+      panel.append(commentsList, commentInput, commentSubmit, commentStatus);
+      article.append(panel);
+
       return article;
     }
 
     function renderPosts(posts) {
+      stopPostListeners();
       postsBox.replaceChildren();
       reelsBox.replaceChildren();
 
@@ -1005,8 +1473,8 @@ if ("serviceWorker" in navigator) {
   const style = document.createElement("style");
   style.textContent =
     "#storyRail .story-person{flex:0 0 76px;width:76px;min-width:76px;padding:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--ink,#14213d)}" +
-    "#storyRail .story-avatar-ring{width:64px;height:64px;min-width:64px;min-height:64px;flex:0 0 64px;box-sizing:border-box;aspect-ratio:1/1;padding:3px;border-radius:50%;border:3px solid #2374ee;display:grid;place-items:center;background:var(--card,#fff)}" +
-    "#storyRail .story-avatar-ring.viewed{border-color:#aab3c2}" +
+    "#storyRail .story-avatar-ring{width:64px;height:64px;min-width:64px;min-height:64px;flex:0 0 64px;box-sizing:border-box;aspect-ratio:1/1;padding:3px;border-radius:50%;border:3px solid var(--story-ring);display:grid;place-items:center;background:var(--card,#fff)}" +
+    "#storyRail .story-avatar-ring.viewed{border-color:var(--story-viewed)}" +
     "#storyRail .story-avatar{width:100%;height:100%;min-width:0;min-height:0;aspect-ratio:1/1;border-radius:50%;object-fit:cover;background:var(--soft,#edf2fa)}" +
     "#storyRail .story-person-name{display:block;width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:12px}" +
     ".hk-story-viewer{position:fixed;inset:0;z-index:99999;background:#080a10;color:white;display:flex;align-items:center;justify-content:center;padding:0;}" +
