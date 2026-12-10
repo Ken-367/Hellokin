@@ -538,6 +538,117 @@ hr {
 }
 </style>
 
+
+<style id="hellokin-home-refinement">
+/* Hellokin homepage refinement */
+main {
+  max-width: 760px;
+  padding-bottom: 100px;
+}
+
+#stories.card,
+#home.card,
+#feed.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+
+#stories {
+  margin-bottom: 12px;
+}
+
+#home {
+  margin-top: 12px;
+}
+
+#feed {
+  margin-top: 14px;
+}
+
+#storyRail {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 6px 2px 10px;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+#storyRail::-webkit-scrollbar {
+  display: none;
+}
+
+#storyRail .story-person {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+#postText {
+  min-height: 88px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--field);
+  color: var(--ink);
+  padding: 13px;
+  line-height: 1.5;
+}
+
+#posts {
+  display: grid;
+  gap: 14px;
+}
+
+.post {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 4px 16px rgba(20, 33, 61, .045);
+}
+
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 11px;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.post-actions button {
+  border-radius: 999px;
+  padding: 9px 13px;
+  min-height: 36px;
+}
+
+.hk-bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+@media (max-width: 420px) {
+  #stories.card,
+  #home.card,
+  #feed.card {
+    border-radius: 17px;
+  }
+
+  .post {
+    padding: 12px;
+  }
+
+  .post-actions {
+    gap: 6px;
+  }
+
+  .post-actions button {
+    padding: 8px 11px;
+  }
+}
+</style>
+
 </head>
 
 <body>
